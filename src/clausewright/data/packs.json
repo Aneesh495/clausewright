@@ -1,0 +1,105 @@
+{
+  "payload": {
+    "schema_version": 1,
+    "registry_sha256": "31170e009c0e330736bc0b408a2ef19a36625103c2811b81a58b163fbc4d1783",
+    "packs": [
+      {
+        "id": "us-2026.12.1",
+        "jurisdiction": "US",
+        "from": "2026-12-01",
+        "until": null,
+        "templates": {
+          "roommate": [
+            "us-esign"
+          ],
+          "service": [
+            "us-esign"
+          ],
+          "nda": [
+            "us-esign",
+            "us-dtsa"
+          ],
+          "property-loan": [
+            "us-esign"
+          ],
+          "property-purchase": [
+            "us-esign"
+          ]
+        }
+      },
+      {
+        "id": "ca-2026.12.1",
+        "jurisdiction": "CA",
+        "from": "2026-12-01",
+        "until": null,
+        "templates": {
+          "roommate": [
+            "ca-deposit",
+            "ca-housing-guide"
+          ],
+          "service": [
+            "ca-forms"
+          ],
+          "nda": [
+            "ca-forms"
+          ],
+          "property-loan": [
+            "ca-forms"
+          ],
+          "property-purchase": [
+            "ca-sales"
+          ]
+        }
+      },
+      {
+        "id": "ny-2026.12.1",
+        "jurisdiction": "NY",
+        "from": "2026-12-01",
+        "until": null,
+        "templates": {
+          "roommate": [
+            "ny-deposit",
+            "ny-housing-guide"
+          ],
+          "service": [
+            "ny-forms"
+          ],
+          "nda": [
+            "ny-forms"
+          ],
+          "property-loan": [
+            "ny-forms"
+          ],
+          "property-purchase": [
+            "ny-sales"
+          ]
+        }
+      },
+      {
+        "id": "tx-2026.12.1",
+        "jurisdiction": "TX",
+        "from": "2026-12-01",
+        "until": null,
+        "templates": {
+          "roommate": [
+            "tx-deposit",
+            "tx-housing-guide"
+          ],
+          "service": [
+            "tx-forms"
+          ],
+          "nda": [
+            "tx-forms"
+          ],
+          "property-loan": [
+            "tx-forms"
+          ],
+          "property-purchase": [
+            "tx-sales"
+          ]
+        }
+      }
+    ]
+  },
+  "signature": "a9de10039fa37eb23bc2624474cc86bc49ef06d45bcc55436d5bfcbb69e55582fbf5cd8d12f0d0abe1710cefdef192f4a1c3393e0c4304c75ebc4ec71b63fe04"
+}
