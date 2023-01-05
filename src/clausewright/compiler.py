@@ -117,7 +117,7 @@ class Compiler:
         clauses = {}
         computed = []
         reused = []
-        rules = (COMMON[:2] + template_rules + COMMON[2:]) if not fatal_context else COMMON[:2]
+        rules = (COMMON[:2] + template_rules + COMMON[2:]) if not fatal_context and "context" not in blocked else COMMON[:2]
         for rule in rules:
             if rule.id == "deposit" and case.housing and case.housing.deposit_cents == 0:
                 rule = replace(rule, facts=("housing.deposit_cents",))
