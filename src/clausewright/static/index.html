@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="cw-token" content="__CSRF__">
+<meta name="color-scheme" content="light">
+<title>Clausewright | Drafting workspace</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="shell top-inner">
+    <a href="/" class="brand"><b>Cw</b><span>Clausewright</span></a>
+    <div class="header-actions"><span class="local"><i></i> Local workspace</span><button type="button" id="packs" class="quiet">Source packs</button><button type="button" id="vault" class="quiet">Vault</button></div>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div><p class="kicker">Contract workspace</p><h1 id="title">New agreement</h1><p id="subtitle">Confirm the facts and generate a draft with clause-level sources.</p></div>
+    <div class="actions"><button id="example" type="button">Load example</button><button id="reset" type="button">New draft</button><button id="compile" class="primary" type="button">Compile draft <span aria-hidden="true">↗</span></button></div>
+  </section>
+  <p id="status" class="status" role="status"></p>
+  <div class="workspace">
+    <section class="panel facts-panel" aria-labelledby="fact-title">
+      <div class="panel-head"><div><h2 id="fact-title">Agreement facts</h2><p>Confirm the terms that apply.</p></div><button class="quiet" id="import" type="button">Import JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+      <div class="facts-tabs" role="group" aria-label="Fact sections"><button data-section="setup" class="selected" type="button">Setup</button><button data-section="parties" type="button">Parties</button><button data-section="terms" type="button">Terms</button><button data-section="extras" type="button">Records</button></div>
+      <form id="facts" novalidate></form>
+      <details class="intake"><summary>Start from a description</summary><label for="description">Describe the agreement</label><textarea id="description" maxlength="4000" rows="3" placeholder="Three roommates in California sharing a utility bill…"></textarea><button id="propose" type="button">Find facts</button><div id="proposals"></div></details>
+    </section>
+    <section class="panel document-panel" aria-labelledby="draft-title">
+      <div class="panel-head"><div><h2 id="draft-title">Draft preview</h2><p id="revision">Awaiting confirmed facts</p></div><span class="stamp">Draft for review</span></div>
+      <div class="document-tabs" role="group" aria-label="Draft views"><button data-view="document" class="selected" type="button">Agreement</button><button data-view="issues" type="button">Issues <span id="issue-count"></span></button><button data-view="lineage" type="button">Lineage</button><button data-view="redline" type="button">Redline</button></div>
+      <div id="result" class="result" tabindex="0"></div>
+      <div class="exports"><button id="save-facts" type="button">Save facts</button><div><button data-export="json" type="button">Draft JSON</button><button data-export="docx" type="button">DOCX</button><button data-export="pdf" type="button">PDF</button></div></div>
+    </section>
+  </div>
+</main>
+<dialog id="dialog"><section id="dialog-body"></section><form method="dialog" class="dialog-close"><button type="submit">Close</button></form></dialog>
+</body>
+</html>
