@@ -1,0 +1,63 @@
+name: Verified preview release
+
+on:
+  push:
+    tags: ["v*-preview.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing preview tag at the checked-out commit
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clausewright-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PREVIEW_TAG: ${{ inputs.tag || github.ref_name }}
+      CLAUSEWRIGHT_BROWSER_TEST: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - name: Verify tag and install build tool
+        shell: bash
+        run: |
+          [[ "$PREVIEW_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          [[ "$(git rev-parse HEAD)" == "$(git rev-parse "refs/tags/$PREVIEW_TAG^{commit}")" ]]
+          python -m pip install 'uv==0.12.17'
+      - name: Build, install and verify from the exact archive
+        shell: bash
+        run: |
+          bash tools/release.sh "$(git rev-parse HEAD)" dist
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Stage assets and publish prerelease
+        shell: bash
+        run: |
+          if gh release view "$PREVIEW_TAG" --json isDraft --jq .isDraft > "$RUNNER_TEMP/draft"; then
+            [[ "$(cat "$RUNNER_TEMP/draft")" == true ]]
+          else
+            gh release create "$PREVIEW_TAG" --verify-tag --draft --prerelease \
+              --title "Clausewright $PREVIEW_TAG" --notes-file dist/release-notes.md
+          fi
+          gh release upload "$PREVIEW_TAG" dist/* --clobber
+          mkdir "$RUNNER_TEMP/staged"
+          gh release download "$PREVIEW_TAG" --dir "$RUNNER_TEMP/staged"
+          (cd "$RUNNER_TEMP/staged" && sha256sum --check SHA256SUMS)
+          gh release edit "$PREVIEW_TAG" --draft=false --prerelease --latest=false
+          gh release view "$PREVIEW_TAG" --json isDraft,isPrerelease,url \
+            --jq 'select(.isDraft == false and .isPrerelease == true).url' | tee "$RUNNER_TEMP/published"
+          test -s "$RUNNER_TEMP/published"

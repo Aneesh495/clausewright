@@ -29,9 +29,9 @@ def propose(text: str) -> list[dict]:
         ("jurisdiction", r"\b(?:California|New York|Texas)\b", 0.84,
          lambda span: {"california": "CA", "new york": "NY", "texas": "TX"}[span.lower()]),
         ("effective", r"\b\d{4}-\d\d-\d\d\b", 0.6, lambda span: date.fromisoformat(span).isoformat()),
-        ("housing.deposit_cents", r"\bdeposit\s+(?:of\s+)?\$[\d,]+(?:\.\d\d)?(?![\d.,])", 0.77,
+        ("housing.deposit_cents", r"\bdeposit\s+(?:of\s+)?\$[\d,]+(?:\.\d\d)?(?![\d,]|\.\d)", 0.77,
          lambda span: parse_cents(span.split("$")[1])),
-        ("housing.utility_cents", r"\butilit(?:ies|y bill)\s+(?:of\s+)?\$[\d,]+(?:\.\d\d)?(?![\d.,])",
+        ("housing.utility_cents", r"\butilit(?:ies|y bill)\s+(?:of\s+)?\$[\d,]+(?:\.\d\d)?(?![\d,]|\.\d)",
          0.77, lambda span: parse_cents(span.split("$")[1])),
     )
     output = []
