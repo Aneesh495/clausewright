@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from .compiler import Compiler
 from .ir import redline
-from .model import DraftError, MAX_INPUT, load_case
+from .model import DraftError, MAX_INPUT, load_case, load_json
 
 
 def read_case(path):
@@ -68,6 +68,10 @@ def main(argv=None):
     verify = commands.add_parser("verify", help="Verify an acceptance evidence directory")
     verify.add_argument("directory", type=Path)
     verify.add_argument("--source", required=True)
+    review = commands.add_parser("review-check", help="Verify a detached finding against the reviewer roster")
+    review.add_argument("packet", type=Path)
+    review.add_argument("attestation", type=Path)
+    review.add_argument("roster", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.action == "example":
@@ -92,6 +96,11 @@ def main(argv=None):
         elif args.action == "verify":
             from .evidence import verify
             emit(verify(args.directory, args.source))
+        elif args.action == "review-check":
+            from .evidence import json_file
+            from .review import check_attestation
+            emit(check_attestation(json_file(args.packet), load_json(read_bounded(args.attestation)),
+                                   load_json(read_bounded(args.roster))))
         elif args.action == "vault":
             operate_vault(args)
         elif args.action == "redline":

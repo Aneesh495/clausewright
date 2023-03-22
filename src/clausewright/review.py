@@ -1,11 +1,9 @@
 """Sealed review packets and detached qualified-review attestations."""
 from dataclasses import dataclass
-from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from .demo import write_json
 from .model import DraftError, canonical, digest
 
 

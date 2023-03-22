@@ -10,6 +10,7 @@ from .model import Case, Digest, DraftError, Key, Label, Record, canonical, dige
 class Receipt(Record):
     party: Key
     draft_revision: Digest
+    amendment_sha256: Digest | None = None
     consent: Literal["recorded"]
     method: Literal["external", "synthetic"]
     reference: Label
@@ -48,6 +49,8 @@ class Snapshot(Record):
 def snapshot(case: Case, draft: dict, parent: Snapshot | None = None,
              amendment: Amendment | None = None, receipts: tuple[Receipt, ...] = (),
              *, base: Snapshot | None = None) -> Snapshot:
+    if any(receipt.amendment_sha256 != (digest(amendment) if amendment else None) for receipt in receipts):
+        raise DraftError("receipt-amendment", "Receipts must bind the exact amendment, including its effective date")
     if any(receipt.draft_revision != draft["revision_id"] for receipt in receipts):
         raise DraftError("receipt-revision", "Receipts must identify the exact draft revision")
     if len({r.party for r in receipts}) != len(receipts):
@@ -64,8 +67,12 @@ def snapshot(case: Case, draft: dict, parent: Snapshot | None = None,
             prior_case = load_case(canonical(prior.case))
             validate_transition(prior_case, case, prior, amendment)
             parties.update(party.id for party in prior_case.parties)
-        elif parent.receipts and parent.draft["revision_id"] != draft["revision_id"]:
-            raise DraftError("amendment-required", "An acknowledged revision needs an effective amendment")
+        elif parent.receipts:
+            if parent.draft["revision_id"] != draft["revision_id"]:
+                raise DraftError("amendment-required", "An acknowledged revision needs an effective amendment")
+            if receipts and tuple(sorted(receipts, key=lambda receipt: receipt.party)) != parent.receipts:
+                raise DraftError("receipt-immutable", "An acknowledged snapshot already has a fixed receipt set")
+            return parent
     elif amendment:
         raise DraftError("prior-revision", "An amendment needs an existing prior revision")
     receipt_parties = {r.party for r in receipts}
@@ -93,7 +100,8 @@ def validate_transition(old: Case, new: Case, parent: Snapshot, amendment: Amend
         raise DraftError("amendment-date", "Amendment must take effect after the prior version took effect")
     if old.housing and new.housing:
         def pre_effective(case):
-            return sorted((p.party, p.start, min(p.end, amendment.effective), p.weight)
+            return sorted((p.party, p.start, min(p.end, amendment.effective),
+                           p.weight if case.housing.allocation == "weighted-days" else 1)
                           for p in case.housing.periods if p.start < amendment.effective)
         if pre_effective(old) != pre_effective(new):
             raise DraftError("amendment-history", "Amendment changes earlier occupancy dates or weights")

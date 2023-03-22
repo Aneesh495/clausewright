@@ -184,6 +184,7 @@ def demo(root):
     require({r.party for r in original.receipts} == {"alex", "jordan", "sam"} and not pending.receipts
             and {r.party for r in resolved.receipts} == {"alex", "jordan", "sam", "rene"}
             and all(r.method == "synthetic" and r.draft_revision == item.draft["revision_id"]
+                    and r.amendment_sha256 == (digest(item.amendment) if item.amendment else None)
                     for item in (original,resolved) for r in item.receipts), "Synthetic receipts do not bind the revisions")
     summary = json_file(root / "summary.json")
     require(summary == {"initial_snapshot": original.id, "pending_snapshot": pending.id,
