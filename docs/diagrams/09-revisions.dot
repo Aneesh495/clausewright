@@ -1,0 +1,19 @@
+digraph clausewright {
+  graph [rankdir=LR bgcolor="#f4f3ed" pad="0.24" nodesep="0.38" ranksep="0.6" labelloc=t label="Acknowledged revision chain" fontname="Helvetica" fontsize=18 fontcolor="#254a36"]
+  node [shape=box style="rounded,filled" fillcolor="#fffefa" color="#83998a" fontname="Helvetica" fontsize=12 margin="0.13,0.09"]
+  edge [color="#46674e" fontname="Helvetica" fontsize=10 arrowsize=0.65]
+  n0 [label="Original case"]
+  n1 [label="Original receipts"]
+  n2 [label="Immutable base"]
+  n3 [label="Pending amendment"]
+  n4 [label="Resolved terms"]
+  n5 [label="Amendment receipts"]
+  n6 [label="New snapshot"]
+  n0 -> n2
+  n1 -> n2
+  n2 -> n3
+  n3 -> n4
+  n4 -> n6
+  n5 -> n6
+  n3 -> n6 [label="parent"]
+}

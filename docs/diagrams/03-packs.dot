@@ -1,0 +1,19 @@
+digraph clausewright {
+  graph [rankdir=LR bgcolor="#f4f3ed" pad="0.24" nodesep="0.38" ranksep="0.6" labelloc=t label="Source resolution" fontname="Helvetica" fontsize=18 fontcolor="#254a36"]
+  node [shape=box style="rounded,filled" fillcolor="#fffefa" color="#83998a" fontname="Helvetica" fontsize=12 margin="0.13,0.09"]
+  edge [color="#46674e" fontname="Helvetica" fontsize=10 arrowsize=0.65]
+  n0 [label="Publisher key"]
+  n1 [label="Registry digest"]
+  n2 [label="Pack payload"]
+  n3 [label="Date and scope"]
+  n4 [label="US baseline"]
+  n5 [label="State and template"]
+  n6 [label="Unreviewed references"]
+  n0 -> n2
+  n1 -> n2
+  n2 -> n3
+  n3 -> n4
+  n3 -> n5
+  n4 -> n6
+  n5 -> n6
+}

@@ -1,0 +1,18 @@
+digraph clausewright {
+  graph [rankdir=LR bgcolor="#f4f3ed" pad="0.24" nodesep="0.38" ranksep="0.6" labelloc=t label="Local vault key hierarchy" fontname="Helvetica" fontsize=18 fontcolor="#254a36"]
+  node [shape=box style="rounded,filled" fillcolor="#fffefa" color="#83998a" fontname="Helvetica" fontsize=12 margin="0.13,0.09"]
+  edge [color="#46674e" fontname="Helvetica" fontsize=10 arrowsize=0.65]
+  n0 [label="Passphrase"]
+  n1 [label="Scrypt key"]
+  n2 [label="Wrapped root"]
+  n3 [label="Wrapped document key"]
+  n4 [label="Encrypted revision"]
+  n5 [label="Rotate passphrase"]
+  n6 [label="Delete document"]
+  n0 -> n1
+  n1 -> n2
+  n2 -> n3
+  n3 -> n4
+  n5 -> n2 [label="rewrap"]
+  n6 -> n3 [label="remove"]
+}
