@@ -52,6 +52,6 @@ cd "$destination"
 python3 - <<'PY'
 from hashlib import sha256
 from pathlib import Path
-assets = sorted(p for p in Path.cwd().iterdir() if p.is_file())
+assets = sorted(p for p in Path.cwd().glob("*") if p.is_file() and not p.name.startswith("."))
 Path("SHA256SUMS").write_text("".join(f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in assets))
 PY
