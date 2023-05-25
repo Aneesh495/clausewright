@@ -12,13 +12,18 @@ const path = await mkdtemp(join(tmpdir(),'clausewright-chrome-'));
 const chrome = spawn(process.env.CHROME || 'google-chrome', [
   '--headless','--disable-gpu','--disable-background-networking','--no-first-run',
   '--remote-debugging-port=0','--user-data-dir=' + path,'about:blank',
-], {stdio:['ignore','ignore','ignore']});
-const exited = once(chrome,'exit');
+], {stdio:['ignore','ignore','pipe']});
+let stderr = '';
+let launchError;
+chrome.stderr.setEncoding('utf8');
+chrome.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
+const exited = once(chrome,'exit').catch(error => { launchError = error; });
+
 const observations = [];
 let socket;
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
 async function until(check, name) {
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 200; attempt++) {
     const value = await check();
     if (value) return value;
     await delay(100);
@@ -28,6 +33,9 @@ async function until(check, name) {
 
 try {
   const port = await until(async () => {
+    if (launchError || chrome.exitCode !== null || chrome.signalCode) {
+      throw new Error('Chrome did not start: ' + (launchError?.message || stderr.trim() || chrome.exitCode));
+    }
     try { return (await readFile(join(path,'DevToolsActivePort'),'utf8')).split('\n')[0]; }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
   },'DevTools port');
@@ -112,7 +120,22 @@ try {
   await click('#vault');
   await waitFor('document.querySelector("dialog")?.open','vault dialog');
   assert.match(await evaluate('document.querySelector("dialog").textContent'), /Rotate passphrase/);
-  observations.push('Vault controls reachable from the workspace');
+  const vaultButton = text => evaluate(
+    '[...document.querySelectorAll("dialog button")].find(e => e.textContent === ' + JSON.stringify(text) + ').click()');
+  const vaultReport = () => 'document.querySelector("dialog [role=status]").textContent';
+  const secret = 'synthetic browser smoke secret';
+  await change('dialog [name=secret]',secret);
+  await vaultButton('Create vault');
+  await waitFor(vaultReport() + ' === "Created"','created vault');
+  await change('dialog [name=secret]',secret);
+  await vaultButton('Save current case');
+  const saved = await waitFor(vaultReport() + '.match(/^Revision [a-f0-9]{64}$/)?.[0]','saved revision');
+  await change('dialog [name=secret]',secret);
+  await vaultButton('Read case');
+  await waitFor('document.querySelector("dialog [name=secret]").value === "" && ' + vaultReport() +
+    ' === ' + JSON.stringify(saved),'restored revision');
+  assert.match(await evaluate('document.querySelector("#status").textContent'),/Draft compiled/);
+  observations.push('Encrypted vault created and exact conflict revision restored through the browser');
   assert.deepEqual(uncaught,[]);
   const report = {browser:await call('Browser.getVersion'),observations};
   await writeFile(join(output,'browser.json'),JSON.stringify(report,null,2) + '\n');
