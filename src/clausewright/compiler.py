@@ -89,7 +89,7 @@ class Compiler:
 
     def compile(self, case: Case, *, unavailable: frozenset[str] = frozenset()) -> Draft:
         title, template_rules = TEMPLATES[case.template]
-        data = case.model_dump(mode="json", exclude_none=False)
+        data = case.confirmed_data()
         pack = self.registry.select(case.jurisdiction, case.template, case.effective, unavailable)
         issues = [Issue("pack-source", problem, ("jurisdiction", "effective")) for problem in pack.problems]
         issues.append(Issue("legal-review", "This template and jurisdiction pair awaits qualified review.", ()))
@@ -112,6 +112,7 @@ class Compiler:
                 issues.append(Issue("fact-conflict", f"Resolve competing values for {obs.field}.", (obs.field,)))
                 blocked.add(obs.field)
 
+        origins = matching_origins(case, data, blocked)
         if len(self._cache) > 1024:
             self._cache.clear()
         clauses = {}
@@ -148,8 +149,9 @@ class Compiler:
                              or ("housing" in rule.sources and ref.jurisdiction != "US"))
             refs = tuple(ref.id for ref in selected)
             edit = case.edits.get(rule.id)
+            clause_origins = {path: origins[path] for path in facts if path in origins}
             fingerprint = digest([COMPILER_VERSION, facts, [ref.provenance() for ref in selected],
-                                  [clauses[dep].fingerprint() for dep in rule.requires], edit])
+                                  [clauses[dep].fingerprint() for dep in rule.requires], edit, clause_origins])
             cache_id = (case.template, rule.id)
             cached = self._cache.get(cache_id)
             if cached and cached.key == fingerprint:
@@ -164,7 +166,7 @@ class Compiler:
                 if not text:
                     continue
                 clause = Clause(rule.id, rule.title, edit or text, rule.explanation, facts, refs,
-                                rule.requires, {} if edit else amounts, rule.alternatives, bool(edit))
+                                rule.requires, {} if edit else amounts, rule.alternatives, bool(edit), clause_origins)
                 self._cache[cache_id] = CacheEntry(fingerprint, clause)
                 computed.append(rule.id)
             # These checks also run for a cached, visibly edited clause.
@@ -174,7 +176,7 @@ class Compiler:
             clauses[rule.id] = clause
         for name in sorted(case.edits.keys() - clauses.keys()):
             issues.append(Issue("inactive-edit", f"Edit {name} has no eligible clause.", (f"edits.{name}",)))
-        input_hash = digest(case)
+        input_hash = digest(data)
         revision = digest([COMPILER_VERSION, input_hash, pack.state, pack.federal, pack.readiness,
                            [asdict(issue) for issue in issues],
                            [clause.fingerprint() for clause in clauses.values()],
@@ -182,7 +184,21 @@ class Compiler:
         return Draft(case.document_id, revision, input_hash, title, data["effective"], case.jurisdiction,
                      case.template, pack.state, pack.federal, pack.readiness, tuple(issues),
                      tuple(clauses.values()), tuple(ref.provenance() for ref in pack.references),
-                     tuple(computed), tuple(reused))
+                     tuple(computed), tuple(reused), origins)
+
+
+def matching_origins(case: Case, data: dict, blocked: set[str]) -> dict:
+    matched = {}
+    for path, origin in case.fact_origins.items():
+        if any(_intersects(path, field) for field in blocked):
+            continue
+        try:
+            value = field_value(data, path)
+        except KeyError:
+            continue
+        if type(value) is type(origin.value) and value == origin.value:
+            matched[path] = origin.model_dump(mode="json")
+    return matched
 
 
 def _intersects(left: str, right: str) -> bool:

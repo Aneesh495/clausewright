@@ -89,11 +89,17 @@ def inspect(case, draft, variant):
         if template == "roommate" and variant == "date-conflict":
             code = "billing-range"
         require(code in issues, f"Expected issue {code} for {variant}")
-    if variant in {"baseline", "alternate-consideration", "attachment", "large-amount"}:
+    if variant in {"baseline", "alternate-consideration", "attachment", "large-amount", "description-origin"}:
         expected = NOMINAL[template] + (("attachments",) if variant == "attachment" else ())
         require(tuple(index) == expected and issues == {"legal-review"}, f"Nominal scenario {variant} lost a clause")
     if variant in {"missing-term", "competing-fact", "bad-role", "unusual-context"}:
         require(target not in index, f"Ineligible clause {target} was emitted")
+    if variant == "description-origin":
+        expected = case["fact_origins"]
+        require(draft.get("fact_origins") == expected and index["start"].get("fact_origins") == expected,
+                "Confirmed description lineage missing or substituted")
+        require(all(not clause.get("fact_origins") for key, clause in index.items() if key != "start"),
+                "A description excerpt was attributed to an unrelated clause")
     if variant == "changed-state" and template == "roommate":
         require("address-state" in issues and "premises" not in index, "Address partition did not block the premises")
     if variant == "source-unavailable":

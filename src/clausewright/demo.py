@@ -47,7 +47,7 @@ def run_demo(path: Path) -> dict:
             raise AssertionError("Historical snapshot changed while applying amendment")
     for name, case, draft in (("original", original, before), ("conflict", conflicting, after),
                               ("resolved", resolved, settlement)):
-        write_json(path / f"{name}.case.json", case.model_dump(mode="json"))
+        write_json(path / f"{name}.case.json", case.confirmed_data())
         export_bundle(draft.export(), path / name)
     write_json(path / "snapshots.json", chain)
     write_json(path / "redline.json", redline(before, after))

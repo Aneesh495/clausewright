@@ -84,6 +84,17 @@ try {
   await mkdir(output,{recursive:true});
   const screenshot = await call('Page.captureScreenshot',{format:'png'});
   await writeFile(join(output,'desktop.png'),Buffer.from(screenshot.data,'base64'));
+  await click('.intake summary');
+  await change('#description','📎 Utilities $93.00.');
+  await click('#propose');
+  await waitFor('document.querySelector("#proposals button")','description proposal');
+  await click('#proposals button');
+  await click('#compile');
+  await waitFor('!document.querySelector("#compile").disabled','description provenance compile');
+  await click('[data-view=lineage]');
+  assert.match(await evaluate('document.querySelector("#result").textContent'),
+    /Confirmed from description.*Utilities \$93\.00/);
+  observations.push('Confirmed intake excerpt is visible in the draft lineage');
   await click('[data-section=terms]');
   await change('[name=utility_cents]','9600');
   assert.equal(await evaluate('document.querySelector("[data-export=pdf]").disabled'),true);
@@ -136,6 +147,50 @@ try {
     ' === ' + JSON.stringify(saved),'restored revision');
   assert.match(await evaluate('document.querySelector("#status").textContent'),/Draft compiled/);
   observations.push('Encrypted vault created and exact conflict revision restored through the browser');
+  const entryValue = (key,value) => change('dialog [name=' + key + ']',value);
+  const enterSecret = () => entryValue('secret',secret);
+  await click('dialog .dialog-close button');
+  await click('[data-section=extras]');
+  await evaluate('[...document.querySelectorAll("button")].find(e => e.textContent === "Remove observation").click()');
+  await click('#compile');
+  await waitFor('!document.querySelector("#compile").disabled','resolve synthetic conflict');
+  await click('#vault');
+  await click('dialog .acknowledgment summary');
+  async function recordFixtureReceipts(timestamp) {
+    await enterSecret();
+    await vaultButton('Prepare receipt packet');
+    await waitFor(vaultReport() + '.includes("Receipt packet prepared for 3 parties")','prepared receipt packet');
+    await entryValue('method','synthetic');
+    for (const party of ['alex','jordan','sam']) {
+      await entryValue('receipt-reference-' + party,'fixture-' + party);
+      await entryValue('receipt-time-' + party,timestamp);
+    }
+    await enterSecret();
+    await vaultButton('Save acknowledgments');
+    return waitFor(vaultReport() + '.match(/^Revision [a-f0-9]{64} · 3 recorded acknowledgments$/)?.[0]',
+      'saved acknowledgments');
+  }
+  const original = await recordFixtureReceipts('2026-12-15T12:00:00Z');
+  await click('dialog .dialog-close button');
+  await click('[data-section=terms]');
+  await change('[name=notice_channel]','the alternate synthetic message log');
+  await click('#compile');
+  await waitFor('!document.querySelector("#compile").disabled','compiled amendment');
+  await click('#vault');
+  await click('dialog .acknowledgment summary');
+  await entryValue('effective','2026-12-16');
+  await entryValue('changed_terms','Switch the internal notice channel starting December 16.');
+  const amended = await recordFixtureReceipts('2026-12-19T12:00:00Z');
+  assert.notEqual(original,amended);
+  await entryValue('revision',original.split(' ')[1]);
+  await enterSecret();
+  await vaultButton('Read case');
+  await waitFor('document.querySelector("dialog [name=secret]").value === "" && ' + vaultReport() +
+    ' === ' + JSON.stringify(original),'restored acknowledged base');
+  await click('dialog .dialog-close button');
+  await click('[data-view=document]');
+  assert.doesNotMatch(await evaluate('document.querySelector("#result").textContent'), /alternate synthetic message log/);
+  observations.push('Prepared and recorded a synthetic amendment in the browser, then restored the acknowledged base');
   assert.deepEqual(uncaught,[]);
   const report = {browser:await call('Browser.getVersion'),observations};
   await writeFile(join(output,'browser.json'),JSON.stringify(report,null,2) + '\n');

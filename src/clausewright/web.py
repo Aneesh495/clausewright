@@ -5,16 +5,18 @@ from importlib.resources import files
 from pathlib import Path
 import secrets
 from threading import BoundedSemaphore
+from typing import Annotated
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from .cli import example
 from .compiler import Compiler
 from .export import render
 from .intake import propose
 from .ir import redline
-from .model import DraftError, MAX_INPUT, canonical, load_case, load_json
+from .model import Digest, DraftError, MAX_INPUT, Record, canonical, load_case, load_json
 from .packs import catalog
+from .revision import Amendment, Receipt
 from .vault import Vault
 
 TYPES = {"json": "application/json", "pdf": "application/pdf",
@@ -22,6 +24,18 @@ TYPES = {"json": "application/json", "pdf": "application/pdf",
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8")}
+
+
+class VaultChange(Record):
+    case: dict
+    expected: Digest | None = None
+    amendment: Amendment | None = None
+    receipts: Annotated[tuple[Receipt, ...], Field(max_length=24)] = ()
+
+
+def vault_record(revision):
+    return {"id": revision.id, "amendment": revision.amendment.model_dump(mode="json") if revision.amendment else None,
+            "receipt_count": len(revision.receipts)}
 
 
 class Workspace(ThreadingHTTPServer):
@@ -170,12 +184,19 @@ class Request(BaseHTTPRequestHandler):
         if action == "create":
             vault.create(secret)
             self.json({"status": "created"})
-        elif action == "save":
-            revision = vault.save(secret, load_case(canonical(body["case"])), body.get("expected"))
-            self.json({"id": revision.id})
+        elif action in {"save", "prepare"}:
+            change = VaultChange.model_validate_json(canonical({
+                key: body[key] for key in VaultChange.model_fields if key in body
+            }))
+            case = load_case(canonical(change.case))
+            if action == "prepare":
+                self.json(vault.prepare(secret, case, change.expected, change.amendment))
+            else:
+                revision = vault.save(secret, case, change.expected, change.amendment, change.receipts)
+                self.json(vault_record(revision))
         elif action == "read":
             revision = vault.read(secret, body["document_id"], body.get("revision"))
-            self.json({"id": revision.id, "case": revision.case, "can_edit": not revision.receipts})
+            self.json({**vault_record(revision), "case": revision.case, "can_edit": not revision.receipts})
         elif action == "delete":
             vault.delete(secret, body["document_id"], body["expected"])
             self.json({"status": "deleted"})

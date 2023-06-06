@@ -22,6 +22,7 @@ const blank = () => ({schema_version:2, document_id:'new-agreement', template:'r
   jurisdiction:null, effective:null, context:null, parties:[], housing:{periods:[]}, observations:[],
   attachments:[], edits:{}});
 let model = blank(), compiledCase = null, result = null, vaultHead = null;
+let vaultRecord = null;
 let activeSection = 'setup', activeView = 'document', busy = false, catalog = null;
 
 function node(tag, text, className) {
@@ -72,6 +73,9 @@ function chooseTemplate(kind) {
   if (kind === model.template) return;
   const oldKey = sectionOf[model.template];
   if (sectionOf[kind] !== oldKey) delete model[oldKey];
+  for (const path of Object.keys(model.fact_origins ?? {})) {
+    if (path === 'template' || path.startsWith(oldKey + '.')) delete model.fact_origins[path];
+  }
   model.template = kind;
   model.context = null;
   model.edits = {};
@@ -93,12 +97,15 @@ function field(parent, label, target, key, options = {}) {
     if (input.type === 'text') input.maxLength = options.max ?? 160;
   } else {
     input.rows = 2;
-    input.maxLength = 900;
+    input.maxLength = options.max ?? 900;
   }
   input.value = target[key] ?? '';
   input.addEventListener('input', () => {
+    const previous = target[key];
     target[key] = input.value === '' ? null : options.type === 'number' ? Number(input.value)
       : options.boolean ? input.value === 'true' : input.value;
+    const path = options.originPath ?? (target === model ? key : null);
+    if (path && target[key] !== previous) delete model.fact_origins?.[path];
     if (options.change) options.change(target[key]);
     edited();
   });
@@ -150,12 +157,12 @@ function housingForm(panel, housing) {
   panel.append(node('h3','Utility statement','subhead'));
   field(panel,'Billing start',housing,'utility_start',{type:'date'});
   field(panel,'Billing end (exclusive)',housing,'utility_end',{type:'date'});
-  field(panel,'Statement total (cents)',housing,'utility_cents',{type:'number'});
+  field(panel,'Statement total (cents)',housing,'utility_cents',{type:'number',originPath:'housing.utility_cents'});
   field(panel,'Who paid the bill?',housing,'payer',{items:people});
   field(panel,'Reimburse within (calendar days)',housing,'payment_days',{type:'number',min:1,max:365});
   field(panel,'Daily split',housing,'allocation',{items:[['equal-days','Equal shares'],['weighted-days','Weighted shares']]});
   panel.append(node('h3','Deposit and notices','subhead'));
-  field(panel,'Landlord-held deposit (cents)',housing,'deposit_cents',{type:'number'});
+  field(panel,'Landlord-held deposit (cents)',housing,'deposit_cents',{type:'number',originPath:'housing.deposit_cents'});
   field(panel,'Deposit receipt keeper',housing,'deposit_holder',{items:people});
   field(panel,'Share deposit record by',housing,'deposit_due',{type:'date'});
   field(panel,'Repair contact',housing,'repair_contact');
@@ -264,12 +271,29 @@ function issueList(draft) {
   });
 }
 
+function originList(origins) {
+  const list = node('ul');
+  for (const [path, origin] of Object.entries(origins)) {
+    const item = node('li');
+    item.append(node('strong',path),node('p',origin.quote),
+      node('small','Characters ' + origin.start + ' to ' + origin.end + ' · heuristic '
+        + Math.round(origin.confidence * 100) + '%','muted'));
+    list.append(item);
+  }
+  return list;
+}
+
 function lineageList(draft) {
   const cards = draft.clauses.map(clause => {
     const card = node('article',undefined,'card');
     const details = node('details');
     details.append(node('summary','Confirmed facts'),node('pre',JSON.stringify(clause.facts,null,2)));
     card.append(node('h3',clause.title),node('p',clause.explanation),details);
+    if (clause.fact_origins) {
+      const spans = node('details');
+      spans.append(node('summary','Description excerpts'),originList(clause.fact_origins));
+      card.append(spans);
+    }
     for (const id of clause.sources) {
       const source = draft.sources.find(item => item.id === id);
       if (source) {
@@ -283,6 +307,11 @@ function lineageList(draft) {
     if (clause.alternatives.length) card.append(node('p','Alternatives: ' + clause.alternatives.join(' / ')));
     return card;
   });
+  if (draft.fact_origins) {
+    const origins = node('article',undefined,'card');
+    origins.append(node('h3','Confirmed from description'),originList(draft.fact_origins));
+    cards.unshift(origins);
+  }
   for (const source of draft.sources) {
     const card = node('article',undefined,'card');
     card.append(node('h3',source.citation),node('p',source.scope),
@@ -295,7 +324,10 @@ function lineageList(draft) {
 function diffView() {
   if (!result.redline) return [node('p','Compile a changed case to compare it with the previous draft.','card')];
   const {redline, reused, computed} = result;
-  const cards = [node('p',computed.length + ' rules evaluated · ' + reused.length + ' reused clauses','card')];
+  const overview = node('div',undefined,'card');
+  overview.append(node('p',computed.length + ' rules evaluated · ' + reused.length + ' reused clauses'),
+    button('Download redline',() => download(redline,'redline.json')));
+  const cards = [overview];
   for (const change of redline.changes) {
     if (change.state === 'unchanged') continue;
     const card = node('article',undefined,'card');
@@ -375,7 +407,7 @@ function load(value) {
   model.observations ??= [];
   model.attachments ??= [];
   model.edits ??= {};
-  compiledCase = null; result = null; vaultHead = null;
+  compiledCase = null; result = null; vaultHead = null; vaultRecord = null;
   activeSection = 'setup'; activeView = 'document';
   modelChanged(); renderFacts(); renderResult(); exportsState();
 }
@@ -409,34 +441,122 @@ function showVault() {
     openDialog(node('h2','Local vault'),node('p','Start the workspace with a vault path to enable encrypted history.'));
     return;
   }
-  const local = {secret:'',replacement:'',revision:''};
-  const form = node('div',undefined,'fields'), tools = node('div',undefined,'dialog-tools');
-  const report = node('p',vaultHead ? 'Loaded head: ' + vaultHead.slice(0,12) : 'Document ID: ' + model.document_id);
+  const local = {secret:'',replacement:'',revision:'',effective:'',changed_terms:''};
+  const form = node('div',undefined,'fields');
+  const tools = node('div',undefined,'dialog-tools');
+  const acknowledgment = node('details',undefined,'acknowledgment');
+  const amendmentFields = node('div',undefined,'fields');
+  const receiptFields = node('section');
+  receiptFields.id = 'receipt-fields';
+  const report = node('p',vaultHead ? 'Loaded revision ' + vaultHead.slice(0,12) : 'Document ID ' + model.document_id);
   report.setAttribute('role','status');
+  let packet = null;
+
   const secret = field(form,'Passphrase',local,'secret',{type:'password',wide:true});
   secret.autocomplete = 'off';
-  field(form,'Replacement passphrase',local,'replacement',{type:'password'});
+  const replacement = field(form,'Replacement passphrase',local,'replacement',{type:'password'});
   field(form,'Read revision ID (optional)',local,'revision',{max:64});
+  const effective = field(amendmentFields,'Amendment effective date',local,'effective',{type:'date'});
+  const summary = field(amendmentFields,'Amendment summary',local,'changed_terms',{type:'area',wide:true,max:500});
+  const prepare = button('Prepare receipt packet',() => operate('prepare'));
+  acknowledgment.append(node('summary','Amendments and acknowledgments'),
+    node('p','For an amendment, enter the effective date and changed terms. Record consent after you have the external receipts.'),
+    amendmentFields,prepare,receiptFields);
+
+  function applyRecord(record) {
+    vaultRecord = record;
+    vaultHead = record?.id ?? null;
+    const pending = record?.receipt_count === 0 ? record.amendment : null;
+    local.effective = effective.value = pending?.effective ?? '';
+    local.changed_terms = summary.value = pending?.changed_terms ?? '';
+    if (record?.receipt_count) report.textContent = 'Revision ' + record.id + ' · '
+      + record.receipt_count + ' recorded acknowledgments';
+    packet = null;
+    receiptFields.replaceChildren();
+  }
+
+  function amendmentInput() {
+    if (!local.effective && !local.changed_terms) return null;
+    if (!vaultHead || !local.effective || !local.changed_terms?.trim()) {
+      throw new Error('Load the acknowledged base and enter the amendment date and summary.');
+    }
+    const pending = vaultRecord?.receipt_count === 0 ? vaultRecord.amendment : null;
+    return {prior_revision:pending?.prior_revision ?? vaultHead, effective:local.effective,
+      changed_terms:local.changed_terms.trim()};
+  }
+
+  function showReceiptPacket(response) {
+    const entries = structuredClone(response.receipts);
+    packet = {case:JSON.stringify(model), amendment:JSON.stringify(amendmentInput()),
+      head:vaultHead, receipts:entries, method:null};
+    const origin = node('div',undefined,'fields');
+    field(origin,'Receipt origin',packet,'method',{wide:true,items:[
+      ['external','External acknowledgment records'],['synthetic','Synthetic demonstration']]});
+    const rows = entries.map((entry,index) => {
+      const row = node('div',undefined,'repeat');
+      const party = response.affected_parties[index];
+      row.append(node('h3',party.name,'subhead'));
+      field(row,'Receipt reference',entry,'reference',{name:'receipt-reference-' + party.id});
+      field(row,'Recorded timestamp (ISO 8601 with offset)',entry,'recorded_at',
+        {name:'receipt-time-' + party.id,max:40});
+      return row;
+    });
+    receiptFields.replaceChildren(origin,...rows,
+      button('Download receipt packet',() => download(response,'acknowledgment-packet.json')),
+      button('Save acknowledgments',() => operate('acknowledge'),'primary'));
+    report.textContent = 'Receipt packet prepared for ' + entries.length + ' parties.';
+    if (response.redline) {
+      const count = response.redline.changes.filter(change => change.state !== 'unchanged').length;
+      receiptFields.prepend(node('p',count + ' clause changes against the acknowledged base are in the packet.'));
+    }
+  }
+
+  async function operate(action) {
+    if (action === 'delete' && (!vaultHead || !window.confirm('Delete the loaded document and all revisions from this vault?'))) return;
+    const controls = $('#dialog-body').querySelectorAll('button');
+    for (const control of controls) control.disabled = true;
+    try {
+      const body = {secret:local.secret};
+      const route = action === 'acknowledge' ? 'save' : action;
+      if (action === 'read' || action === 'delete') body.document_id = model.document_id;
+      if (action === 'read') body.revision = local.revision || null;
+      if (action === 'rotate') body.replacement = local.replacement;
+      if (action === 'delete') body.expected = vaultHead;
+      if (route === 'save' || action === 'prepare') {
+        Object.assign(body,{case:model,expected:vaultHead,amendment:amendmentInput()});
+      }
+      if (action === 'acknowledge') {
+        if (packet.case !== JSON.stringify(model) || packet.amendment !== JSON.stringify(body.amendment)
+            || packet.head !== vaultHead) throw new Error('Prepare a fresh packet after changing the case or amendment.');
+        if (!packet.method || packet.receipts.some(entry => !entry.reference || !entry.recorded_at)) {
+          throw new Error('Choose a receipt origin and enter a reference and timestamp for every party.');
+        }
+        body.receipts = packet.receipts.map(entry => ({...entry,method:packet.method}));
+      }
+      const response = await api('vault/' + route,body);
+      if (action === 'prepare') { showReceiptPacket(response); return; }
+      if (action === 'read') { load(response.case); await compile(); }
+      report.textContent = response.status ? human(response.status) : 'Revision ' + response.id;
+      if (action === 'read' || route === 'save') applyRecord(response);
+      if (action === 'delete') applyRecord(null);
+    } catch (error) { report.textContent = error.message; }
+    finally {
+      local.secret = secret.value = '';
+      local.replacement = replacement.value = '';
+      for (const control of controls) control.disabled = false;
+    }
+  }
+
   for (const [text,action] of [['Create vault','create'],['Save current case','save'],['Read case','read'],
     ['Rotate passphrase','rotate'],['Delete document','delete']]) {
-    tools.append(button(text,async () => {
-      if (action === 'delete' && (!vaultHead || !window.confirm('Delete the loaded document and all revisions from this vault?'))) return;
-      for (const control of tools.querySelectorAll('button')) control.disabled = true;
-      try {
-        const response = await api('vault/' + action,{...local,case:model,document_id:model.document_id,expected:vaultHead});
-        if (action === 'read') { load(response.case); vaultHead = response.id; await compile(); }
-        if (action === 'save') vaultHead = response.id;
-        if (action === 'delete') vaultHead = null;
-        report.textContent = response.status ? human(response.status) : 'Revision ' + response.id;
-      } catch (error) { report.textContent = error.message; }
-      finally {
-        local.secret = ''; secret.value = '';
-        local.replacement = ''; form.querySelector('[name=replacement]').value = '';
-        for (const control of tools.querySelectorAll('button')) control.disabled = false;
-      }
-    },action === 'delete' ? 'danger' : ''));
+    tools.append(button(text,() => operate(action),action === 'delete' ? 'danger' : ''));
   }
-  openDialog(node('h2','Local encrypted vault'),form,tools,report);
+  openDialog(node('h2','Local encrypted vault'),form,tools,acknowledgment,report);
+  if (vaultRecord) applyRecord(vaultRecord);
+  $('#dialog').addEventListener('close',() => {
+    local.secret = secret.value = '';
+    local.replacement = replacement.value = '';
+  },{once:true});
 }
 
 $('#facts').addEventListener('submit',event => event.preventDefault());
@@ -474,17 +594,22 @@ $('#propose').onclick = async () => {
       label.append(node('small','“' + proposal.quote + '” · heuristic ' + Math.round(proposal.confidence * 100) + '%'));
       card.append(label,button('Confirm',() => {
         if (proposal.field === 'template') chooseTemplate(proposal.value);
-        else if (proposal.field.startsWith('housing.')) {
+        let target = model, key = proposal.field;
+        if (key.startsWith('housing.')) {
           if (model.template !== 'roommate') { message('Select the roommate template before adding housing facts.',true); return; }
-          const key = proposal.field.split('.')[1], housing = model.housing ??= {};
-          if (housing[key] != null && housing[key] !== proposal.value) {
-            model.observations ??= [];
-            model.observations.push({field:proposal.field,proposed:proposal.value,origin:proposal.quote,disposition:'open'});
-          } else housing[key] = proposal.value;
-        } else if (model[proposal.field] != null && model[proposal.field] !== proposal.value) {
+          key = key.split('.')[1];
+          target = model.housing ??= {};
+        }
+        if (target[key] != null && target[key] !== proposal.value) {
           model.observations ??= [];
-          model.observations.push({field:proposal.field,proposed:proposal.value,origin:proposal.quote,disposition:'open'});
-        } else model[proposal.field] = proposal.value;
+          model.observations.push({field:proposal.field,proposed:proposal.value,
+            origin:proposal.quote.replaceAll(/\s+/g,' '),disposition:'open'});
+        } else {
+          target[key] = proposal.value;
+          model.fact_origins ??= {};
+          const {field: path, ...origin} = proposal;
+          model.fact_origins[path] = origin;
+        }
         card.remove(); modelChanged(); renderFacts(); edited();
       }));
       return card;

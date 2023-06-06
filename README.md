@@ -13,7 +13,7 @@ make bootstrap
 make serve
 ```
 
-Open the printed loopback address. The workspace starts with a synthetic three-roommate case. Change a term, select **Compile draft**, then view **Redline**. Use **Lineage** to inspect the inputs and references that supported a particular clause. The **Records** tab tracks conflicting facts and attachment hashes.
+Open the printed loopback address. The workspace starts with a synthetic three-roommate case. Change a term, select **Compile draft**, then view **Redline**. Use **Lineage** to inspect the inputs and references that supported a particular clause. The **Records** tab tracks conflicting facts and attachment hashes. Confirmed description excerpts stay linked to their facts in **Lineage** and the draft JSON. The vault can prepare a draft acknowledgment packet and record supplied receipts against an immutable revision.
 
 ```sh
 uv run clausewright example > roommates.json
@@ -52,6 +52,6 @@ The demo starts with Alex, Jordan and Sam sharing a $93.00 utility statement. Re
 - [Walkthroughs](docs/walkthroughs.md)
 - [Preview release notes](docs/RELEASE.md)
 
-Acceptance exercises 240 synthetic cases across five templates and three states. An interval-based oracle checks the daily allocation independently of the production loop. Verification reads PDF and DOCX content and compares the rendered clauses, obligations and source ordering against the JSON draft. Four rehashed mutations must fail. The published release carries the exact source commit and observed results. The local wheel and hosted Linux release are each tested through the installed CLI, with browser coverage recorded separately.
+Acceptance exercises 255 synthetic cases across five templates and three states. An interval-based oracle checks the daily allocation independently of the production loop. Verification reads PDF and DOCX content and compares the rendered clauses, obligations and source ordering against the JSON draft. Four rehashed mutations must fail. The published release carries the exact source commit and observed results. The local wheel and hosted Linux release are each tested through the installed CLI, with browser coverage recorded separately.
 
 Clausewright compiles a new agreement from confirmed facts. Covenant extracts obligations from an existing document, Lancechain coordinates milestone escrow, and Boiler Reviews plans study paths from course prerequisites. [Covenant](https://github.com/Aneesh495/covenant) · [Lancechain](https://github.com/Aneesh495/lancechain) · [Boiler Reviews](https://github.com/Aneesh495/boiler-reviews)

@@ -531,3 +531,28 @@ input[type="file"][hidden] {
 .panel-head button {
   white-space: nowrap;
 }
+
+.acknowledgment {
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.acknowledgment summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.acknowledgment .fields,
+.acknowledgment #receipt-fields,
+.acknowledgment p {
+  margin: 8px 0;
+}
+
+.acknowledgment .repeat {
+  margin: 8px 0;
+}
+
+.acknowledgment button + button {
+  margin-left: 6px;
+}

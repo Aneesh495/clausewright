@@ -18,7 +18,7 @@ from .scenarios import STATES, TEMPLATES, VARIANTS, fixture
 
 MAX_EVIDENCE = 24 * 1024 * 1024
 COVERAGE = {
-    "G01": {"status": "partial", "cases": 240, "qualified_fixture_reviews": 0},
+    "G01": {"status": "partial", "cases": 255, "qualified_fixture_reviews": 0},
     "G02": {"status": "engineering-verified", "cases": ["case conflicts", "address-state partition",
              "changed state", "inactive edit", "expired pack", "unavailable source", "invented signed source"]},
     "G03": {"status": "engineering-verified", "cases": ["roster swap", "weight amendment",
@@ -36,7 +36,7 @@ def entries():
 
 def locked_inputs():
     package = files("clausewright")
-    names = ("model.py", "compiler.py", "terms.py", "calendar.py", "packs.py", "scenarios.py",
+    names = ("model.py", "compiler.py", "terms.py", "calendar.py", "packs.py", "intake.py", "scenarios.py",
              "data/sources.json", "data/packs.json", "data/catalog.pub", "data/roommates.json")
     return {name: sha256(package.joinpath(name).read_bytes()).hexdigest() for name in names}
 
@@ -119,7 +119,7 @@ def verify(root: Path, source: str):
             require(canonical(draft) == canonical(expected.export()), "Draft differs from deterministic replay")
             records.append(record)
         require(not rows.read(1), "Unexpected trailing fixture data")
-    require(len(records) == manifest["cases"] == 240, "Wrong fixture count")
+    require(len(records) == manifest["cases"] == 255, "Wrong fixture count")
     blinded = make_packet(records, source, locked_inputs())
     require(json_file(root / "review-packet.json") == blinded.packet
             and json_file(root / "review-index.json") == blinded.index, "Blinded packet or keeper index differs")
@@ -157,7 +157,7 @@ def demo(root):
     compiler, drafts = Compiler(), []
     example_cases = roommate_swap()
     for name, case in zip(("original", "conflict", "resolved"), example_cases, strict=True):
-        require(canonical(json_file(root / f"{name}.case.json")) == canonical(case), "Demo facts changed")
+        require(canonical(json_file(root / f"{name}.case.json")) == canonical(case.confirmed_data()), "Demo facts changed")
         draft = compiler.compile(case)
         saved = json_file(root / name / "draft.json")
         drafts.append(draft)
@@ -175,7 +175,7 @@ def demo(root):
     original, pending, resolved = [Snapshot.model_validate_json(canonical(item))
                                    for item in json_file(root / "snapshots.json")]
     require([canonical(item.case) for item in (original, pending, resolved)] ==
-            [canonical(case) for case in example_cases], "Vault snapshots changed the confirmed facts")
+            [canonical(case.confirmed_data()) for case in example_cases], "Vault snapshots changed the confirmed facts")
     require([canonical(item.draft) for item in (original, pending, resolved)] ==
             [canonical(draft.export()) for draft in drafts], "Vault snapshots changed compared to exports")
     require(original.parent is None and pending.parent == original.id and resolved.parent == pending.id
