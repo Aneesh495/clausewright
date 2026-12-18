@@ -6,7 +6,7 @@ The editor and CLI submit the same typed JSON case. Accepting raw text as the co
 
 ## 02. Evidence spans as proposals
 
-Pattern extraction returns a source span and heuristic score. A user may confirm a proposal, retain a competing value as an observation, or ignore it. A general text model could identify more expressions but would need a calibration set and a corresponding privacy model. The preview favors a small verifiable grammar. Tradeoff: names, complex promises and implicit dates still require entry by hand.
+Pattern extraction returns a source span and heuristic score. A user may confirm a proposal, retain a competing value as an observation, or ignore it. An accepted excerpt keeps its offsets and the input digest alongside the confirmed value. A general text model could identify more expressions but would need a calibration set and a corresponding privacy model. The preview favors a small verifiable grammar. Tradeoff: names, complex promises and implicit dates still require entry by hand.
 
 ## 03. Half-open civil dates
 

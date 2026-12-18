@@ -1,6 +1,6 @@
 [project]
 name = "clausewright"
-version = "0.1.0rc2"
+version = "0.1.0rc3"
 description = "Local contract drafting compiler with explicit fact and source lineage"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"

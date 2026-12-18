@@ -49,6 +49,10 @@ def main(argv=None):
     history = vault.add_subparsers(dest="operation", required=True)
     history.add_parser("create")
     history.add_parser("rotate")
+    prepare = history.add_parser("prepare", help="Prepare a draft and acknowledgment receipt template")
+    prepare.add_argument("case")
+    prepare.add_argument("--expected")
+    prepare.add_argument("--amendment", type=Path)
     save = history.add_parser("save")
     save.add_argument("case")
     save.add_argument("--expected")
@@ -75,7 +79,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.action == "example":
-            emit(example().model_dump(mode="json"))
+            emit(example().confirmed_data())
         elif args.action == "compile":
             emit(Compiler().compile(read_case(args.case), unavailable=frozenset(args.unavailable)).export())
         elif args.action == "serve":
@@ -139,6 +143,9 @@ def operate_vault(args):
         emit({"status": "deleted"})
     else:
         amendment = Amendment.model_validate_json(read_bounded(args.amendment)) if args.amendment else None
+        if args.operation == "prepare":
+            emit(vault.prepare(secret, read_case(args.case), args.expected, amendment))
+            return
         receipts = TypeAdapter(tuple[Receipt, ...]).validate_json(read_bounded(args.receipts)) if args.receipts else ()
         emit(vault.save(secret, read_case(args.case), args.expected, amendment, receipts).model_dump(mode="json"))
 

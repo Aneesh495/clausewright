@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 from .compiler import Compiler
 from .model import Case, DraftError, canonical
-from .revision import Amendment, Receipt, Snapshot, snapshot
+from .revision import Amendment, Receipt, Snapshot, acknowledgment_packet, snapshot
 
 
 SCHEMA = 1
@@ -133,6 +133,29 @@ class Vault:
             rev = _index(root, b"rev:", revision_id) if revision_id else head
             return self._revision(db, doc, key, rev)
 
+    def _parents(self, db, root, doc, key, expected_index):
+        parent = self._revision(db, doc, key, expected_index) if expected_index else None
+        base = None
+        if parent and parent.amendment and not parent.receipts:
+            base = self._revision(db, doc, key, _index(root, b"rev:", parent.amendment.prior_revision))
+        return parent, base
+
+    def prepare(self, secret: str, case: Case, expected: str | None = None,
+                amendment: Amendment | None = None) -> dict:
+        draft = Compiler().compile(case).export()
+        with self._connect(read_only=True) as db:
+            root = self._root(db, secret)
+            doc = _index(root, b"doc:", case.document_id)
+            expected_index = _index(root, b"rev:", expected) if expected else None
+            record = db.execute("SELECT head FROM documents WHERE id = ?", (doc,)).fetchone()
+            if (record[0] if record else None) != expected_index:
+                raise DraftError("vault-stale", "The current head changed. Reload before preparing a packet.")
+            if record is None:
+                return acknowledgment_packet(case, draft, None, amendment, base=None)
+            key, _ = self._document(db, root, doc)
+            parent, base = self._parents(db, root, doc, key, expected_index)
+            return acknowledgment_packet(case, draft, parent, amendment, base=base)
+
     def save(self, secret: str, case: Case, expected: str | None = None,
              amendment: Amendment | None = None, receipts: tuple[Receipt, ...] = ()) -> Snapshot:
         draft = Compiler().compile(case).export()
@@ -151,10 +174,7 @@ class Vault:
             else:
                 key, _ = self._document(db, root, doc)
             expected_index = _index(root, b"rev:", expected) if expected else None
-            parent = self._revision(db, doc, key, expected_index) if expected_index else None
-            base = None
-            if parent and parent.amendment and not parent.receipts:
-                base = self._revision(db, doc, key, _index(root, b"rev:", parent.amendment.prior_revision))
+            parent, base = self._parents(db, root, doc, key, expected_index)
             revision = snapshot(case, draft, parent, amendment, receipts, base=base)
             revision_index = _index(root, b"rev:", revision.id)
             current = head[0] if head else None

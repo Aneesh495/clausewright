@@ -41,6 +41,23 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(propose("deposit $12.7"), [])
         self.assertEqual(propose("deposit $8,2.50"), [])
 
+    def test_confirmed_origin_survives_roundtrip_and_stale_quotes_are_omitted(self):
+        text = "📎 utilities $93.00 for these roommates."
+        proposal = next(item for item in propose(text) if item["field"] == "housing.utility_cents")
+        key = proposal.pop("field")
+        case = example().confirmed_data()
+        case["fact_origins"] = {key: proposal}
+        resaved = load_case(canonical(case))
+        compiler = Compiler()
+        previous = compiler.compile(resaved)
+        original = next(clause for clause in previous.clauses if clause.id == "utilities")
+        self.assertEqual(original.fact_origins[key]["quote"], "utilities $93.00")
+        self.assertEqual(proposal["description_sha256"], sha256(text.encode()).hexdigest())
+        case["housing"]["utility_cents"] = 9700
+        changed = compiler.compile(load_case(canonical(case)))
+        self.assertFalse(changed.fact_origins)
+        self.assertNotIn("fact_origins",changed.export())
+
     def test_schema_migration_and_duplicate_key_handling(self):
         old = example().model_dump(mode="json")
         old["as_of"] = old.pop("effective")
@@ -101,6 +118,35 @@ class ContractTests(unittest.TestCase):
             housing["periods"][0]["weight"] = 2
             with self.assertRaisesRegex(DraftError,"earlier occupancy"):
                 vault.save(secret, load_case(canonical(data)), first.id, amendment)
+
+    def test_vault_packet_read_only_and_roundtrips_prior_acknowledged_revision(self):
+        original, conflicting, resolved = roommate_swap()
+        secret = "test packet passphrase"
+        with TemporaryDirectory() as root:
+            vault = Vault(Path(root) / "vault")
+            vault.create(secret)
+            packet = vault.prepare(secret,original)
+            self.assertEqual(packet["status"], "draft")
+            with self.assertRaisesRegex(DraftError, "Document was not found"):
+                vault.read(secret, original.document_id)
+            first = vault.save(secret,original,receipts=synthetic_receipts(original,packet["draft"]["revision_id"]))
+            with self.assertRaisesRegex(DraftError, "current head changed"):
+                vault.prepare(secret,resolved)
+            amendment = Amendment(prior_revision=first.id,effective=date(2026,12,16),changed_terms="Occupant swap")
+            with self.assertRaisesRegex(DraftError, "Resolve draft issues"):
+                vault.prepare(secret,conflicting,first.id,amendment)
+            pending = vault.save(secret,conflicting,first.id,amendment)
+            packet = vault.prepare(secret,resolved,pending.id,amendment)
+            self.assertEqual({p["id"] for p in packet["affected_parties"]},{"alex","jordan","sam","rene"})
+            self.assertEqual({r["amendment_sha256"] for r in packet["receipts"]},{digest(amendment)})
+            self.assertEqual(packet["redline"]["before"],first.draft["revision_id"])
+            self.assertEqual(packet["redline"]["after"],packet["draft"]["revision_id"])
+            self.assertTrue(any(change["id"] == "utilities" and change["state"] == "changed"
+                                for change in packet["redline"]["changes"]))
+            last = vault.save(secret,resolved,pending.id,amendment,
+                              synthetic_receipts(resolved,packet["draft"]["revision_id"],amendment))
+            self.assertEqual(vault.read(secret, original.document_id),last)
+            self.assertEqual(vault.read(secret, original.document_id, first.id),first)
 
     def test_vault_restart_revocation_and_deletion(self):
         with TemporaryDirectory() as root:
@@ -221,7 +267,7 @@ class EvidenceTests(unittest.TestCase):
     def test_rehashed_semantic_mutations(self):
         with TemporaryDirectory() as temp:
             root = Path(temp) / "evidence"
-            self.assertEqual(capture(root,SOURCE)["fixtures"],240)
+            self.assertEqual(capture(root,SOURCE)["fixtures"],255)
             controls = [
                 ("substituted-jurisdiction",lambda p: rewritten_fixture(p,lambda d: d.update(jurisdiction="NY"))),
                 ("increased-deposit",lambda p: rewritten_fixture(p,change_deposit)),

@@ -24,6 +24,22 @@ Template = Literal["roommate", "service", "nda", "property-loan", "property-purc
 Context = Literal["co-occupants", "lease-change", "sublease", "independent-business", "employment",
                   "mutual-business", "private-personal-property", "real-estate", "regulated"]
 Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+FactPath = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_.-]{0,95}$")]
+
+
+class FactOrigin(Record):
+    value: Label | Money
+    confidence: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+    start: Annotated[int, Field(ge=0, lt=4000)]
+    end: Annotated[int, Field(ge=1, le=4000)]
+    quote: Annotated[str, StringConstraints(min_length=1, max_length=160)]
+    description_sha256: Digest
+
+    @model_validator(mode="after")
+    def span_length(self):
+        if self.end - self.start != len(self.quote):
+            raise ValueError("Quote must span exactly end minus start code points")
+        return self
 
 
 def canonical(value: object) -> bytes:
@@ -94,7 +110,7 @@ class Property(Record):
 
 
 class Observation(Record):
-    field: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_.-]{0,95}$")]
+    field: FactPath
     proposed: str | int | bool
     origin: Label
     disposition: Literal["open", "dismissed"] = "open"
@@ -129,6 +145,14 @@ class Case(Record):
     observations: tuple[Observation, ...] = Field(default=(), max_length=48)
     attachments: tuple[Attachment, ...] = Field(default=(), max_length=12)
     edits: Annotated[dict[Key, Term], Field(max_length=24)] = Field(default_factory=dict)
+    fact_origins: Annotated[dict[FactPath, FactOrigin], Field(max_length=24)] = Field(default_factory=dict)
+
+    def confirmed_data(self) -> dict:
+        # Preserve the legacy canonical encoding for cases without intake origins.
+        data = self.model_dump(mode="json")
+        if not self.fact_origins:
+            del data["fact_origins"]
+        return data
 
     @model_validator(mode="after")
     def case_bounds(self):

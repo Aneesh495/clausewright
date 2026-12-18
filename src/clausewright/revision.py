@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
+from .ir import redline_exports
 from .model import Case, Digest, DraftError, Key, Label, Record, canonical, digest, load_case
 
 
@@ -78,12 +79,11 @@ def snapshot(case: Case, draft: dict, parent: Snapshot | None = None,
     receipt_parties = {r.party for r in receipts}
     if receipt_parties and (receipt_parties != parties or len({r.method for r in receipts}) != 1):
         raise DraftError("receipt-party", "Record a consistent acknowledgment from every affected party")
-    blocking = [issue for issue in draft["issues"] if issue["code"] != "legal-review"]
-    if blocking and receipts:
-        raise DraftError("unresolved-draft", "Resolve draft issues before recording acknowledgments")
+    if receipts:
+        require_acknowledgment_ready(draft)
     body = {
         "schema_version": 1, "parent": parent.id if parent else None,
-        "case": case.model_dump(mode="json"), "draft": draft,
+        "case": case.confirmed_data(), "draft": draft,
         "amendment": amendment.model_dump(mode="json") if amendment else None,
         "receipts": [receipt.model_dump(mode="json") for receipt in sorted(receipts, key=lambda r: r.party)],
     }
@@ -105,3 +105,38 @@ def validate_transition(old: Case, new: Case, parent: Snapshot, amendment: Amend
                           for p in case.housing.periods if p.start < amendment.effective)
         if pre_effective(old) != pre_effective(new):
             raise DraftError("amendment-history", "Amendment changes earlier occupancy dates or weights")
+
+
+def require_acknowledgment_ready(draft: dict) -> None:
+    if any(issue["code"] != "legal-review" for issue in draft["issues"]):
+        raise DraftError("unresolved-draft", "Resolve draft issues before recording acknowledgments")
+
+
+def acknowledgment_packet(case: Case, draft: dict, parent: Snapshot | None,
+                          amendment: Amendment | None, *, base: Snapshot | None) -> dict:
+    require_acknowledgment_ready(draft)
+    pending = snapshot(case, draft, parent, amendment, base=base)
+    if pending.receipts:
+        raise DraftError("receipt-immutable", "This revision already has a fixed acknowledgment record")
+    parties = {}
+    change_report = None
+    if amendment:
+        prior = base if base else parent
+        parties.update({p["id"]: p["name"] for p in prior.case["parties"]})
+        change_report = redline_exports(prior.draft, draft)
+    parties.update({party.id: party.name for party in case.parties})
+    amendment_digest = digest(amendment) if amendment else None
+    return {
+        "schema_version": 1,
+        "status": "draft",
+        "expected_head": parent.id if parent else None,
+        "draft": draft,
+        "amendment": amendment.model_dump(mode="json") if amendment else None,
+        "redline": change_report,
+        "affected_parties": [{"id": key, "name": name} for key, name in sorted(parties.items())],
+        "receipts": [
+            {"party": key, "draft_revision": draft["revision_id"], "amendment_sha256": amendment_digest,
+             "consent": "recorded", "method": "external", "reference": "", "recorded_at": None}
+            for key in sorted(parties)
+        ],
+    }

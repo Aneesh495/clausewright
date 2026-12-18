@@ -1,5 +1,6 @@
 """Synthetic acceptance inputs with a known cutoff and denominators."""
 from copy import deepcopy
+from hashlib import sha256
 
 from .cli import example
 from .model import canonical, load_case
@@ -11,7 +12,7 @@ VARIANTS = (
     "baseline", "alternate-consideration", "missing-effective", "missing-state",
     "bad-role", "changed-state", "unusual-context", "unknown-edit", "manual-edit",
     "missing-term", "competing-fact", "date-conflict", "before-pack",
-    "source-unavailable", "attachment", "large-amount",
+    "source-unavailable", "attachment", "large-amount", "description-origin",
 )
 
 
@@ -114,6 +115,12 @@ def fixture(template, state, variant):
         unavailable.append("us-esign")
     elif variant == "attachment":
         data["attachments"] = [{"title": "Synthetic item checklist", "sha256": "7" * 64}]
+    elif variant == "description-origin":
+        text = "Start on 2026-12-01."
+        data["fact_origins"] = {
+            "effective": {"value": "2026-12-01", "confidence": 0.6, "start": 9, "end": 19,
+                          "quote": "2026-12-01", "description_sha256": sha256(text.encode()).hexdigest()}
+        }
     elif variant == "large-amount":
         data[section][field] = {"nda": 365, "property-loan": "2027-01-01"}.get(template, 99_999_999)
     return data, unavailable
