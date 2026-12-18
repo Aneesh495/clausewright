@@ -89,7 +89,11 @@ class ContractTests(unittest.TestCase):
             vault.create(secret)
             initial = Compiler().compile(original)
             first = vault.save(secret, original, receipts=synthetic_receipts(original, initial.revision_id))
+            self.assertEqual(vault.save(secret, original, first.id), first)
             amendment = Amendment(prior_revision=first.id,effective=date(2026,12,16),changed_terms="Swap and reweight")
+            with self.assertRaisesRegex(DraftError, "bind the exact amendment"):
+                vault.save(secret, weighted, first.id, amendment,
+                           synthetic_receipts(weighted, draft.revision_id))
             self.assertEqual(vault.save(secret, weighted, first.id, amendment).amendment, amendment)
             self.assertEqual(vault.read(secret, original.document_id, first.id), first)
             with self.assertRaises(DraftError):
