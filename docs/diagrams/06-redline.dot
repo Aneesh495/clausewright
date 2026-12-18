@@ -1,0 +1,19 @@
+digraph clausewright {
+  graph [rankdir=LR bgcolor="#f4f3ed" pad="0.24" nodesep="0.38" ranksep="0.6" labelloc=t label="Stable clause identity" fontname="Helvetica" fontsize=18 fontcolor="#254a36"]
+  node [shape=box style="rounded,filled" fillcolor="#fffefa" color="#83998a" fontname="Helvetica" fontsize=12 margin="0.13,0.09"]
+  edge [color="#46674e" fontname="Helvetica" fontsize=10 arrowsize=0.65]
+  n0 [label="Before case"]
+  n1 [label="Changed case"]
+  n2 [label="Clause fingerprints"]
+  n3 [label="Compare keys"]
+  n4 [label="Reuse clause"]
+  n5 [label="Build affected clause"]
+  n6 [label="Side-by-side IR"]
+  n0 -> n2
+  n1 -> n3
+  n2 -> n3
+  n3 -> n4 [label="match"]
+  n3 -> n5 [label="changed"]
+  n4 -> n6
+  n5 -> n6
+}

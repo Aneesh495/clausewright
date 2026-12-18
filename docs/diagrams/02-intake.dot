@@ -1,0 +1,17 @@
+digraph clausewright {
+  graph [rankdir=LR bgcolor="#f4f3ed" pad="0.24" nodesep="0.38" ranksep="0.6" labelloc=t label="Confirmed facts" fontname="Helvetica" fontsize=18 fontcolor="#254a36"]
+  node [shape=box style="rounded,filled" fillcolor="#fffefa" color="#83998a" fontname="Helvetica" fontsize=12 margin="0.13,0.09"]
+  edge [color="#46674e" fontname="Helvetica" fontsize=10 arrowsize=0.65]
+  n0 [label="Short description"]
+  n1 [label="Proposal spans"]
+  n2 [label="User confirms"]
+  n3 [label="Open alternative"]
+  n4 [label="Strict typed case"]
+  n5 [label="Issue or clause"]
+  n0 -> n1
+  n1 -> n2
+  n1 -> n3
+  n2 -> n4
+  n3 -> n4
+  n4 -> n5
+}

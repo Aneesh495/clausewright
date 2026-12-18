@@ -20,8 +20,8 @@ cd "$scratch/clausewright"
 uv sync --locked
 .venv/bin/python -m unittest discover -s tests -v 2>&1 | tee "$destination/tests.log"
 uv build --wheel --out-dir "$destination"
-uv export --locked --no-dev --no-emit-project --no-header --format requirements-txt --output-file "$destination/requirements.txt"
-uv venv --python .python-version "$scratch/install"
+uv export --locked --no-dev --no-emit-project --no-header --format requirements-txt --output-file "$destination/requirements.txt" > /dev/null
+uv venv --python "$(cat .python-version)" "$scratch/install"
 uv pip sync --python "$scratch/install/bin/python" --require-hashes "$destination/requirements.txt"
 uv pip install --python "$scratch/install/bin/python" --no-deps "$destination"/*.whl
 cd "$scratch"
