@@ -51,7 +51,7 @@ async function api(action, payload) {
   const response = await fetch('/api/' + action, options);
   if (!response.ok) {
     const details = await response.json();
-    const fields = details.fields?.map(field => field.loc.join('.') + ' — ' + field.msg).join(' • ');
+    const fields = details.fields?.map(field => field.loc.join('.') + ' · ' + field.msg).join(' • ');
     throw new Error(fields || details.message || 'Workspace request failed');
   }
   return response.headers.get('content-type').includes('json') ? response.json() : response.blob();
