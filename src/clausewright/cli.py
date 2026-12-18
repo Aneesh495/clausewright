@@ -60,6 +60,14 @@ def main(argv=None):
     delete = history.add_parser("delete")
     delete.add_argument("document_id")
     delete.add_argument("--expected", required=True)
+    demo = commands.add_parser("demo", help="Run the synthetic roommate amendment")
+    demo.add_argument("directory", type=Path)
+    acceptance = commands.add_parser("acceptance", help="Capture synthetic evidence")
+    acceptance.add_argument("directory", type=Path)
+    acceptance.add_argument("--source", required=True)
+    verify = commands.add_parser("verify", help="Verify an acceptance evidence directory")
+    verify.add_argument("directory", type=Path)
+    verify.add_argument("--source", required=True)
     args = parser.parse_args(argv)
     try:
         if args.action == "example":
@@ -75,6 +83,15 @@ def main(argv=None):
         elif args.action == "intake":
             from .intake import propose
             emit(propose(args.description))
+        elif args.action == "demo":
+            from .demo import run_demo
+            emit(run_demo(args.directory))
+        elif args.action == "acceptance":
+            from .evidence import capture
+            emit(capture(args.directory, args.source))
+        elif args.action == "verify":
+            from .evidence import verify
+            emit(verify(args.directory, args.source))
         elif args.action == "vault":
             operate_vault(args)
         elif args.action == "redline":
@@ -84,11 +101,11 @@ def main(argv=None):
         print(json.dumps({"code": "invalid-schema", "fields": error.errors(
             include_input=False, include_context=False, include_url=False)}), file=sys.stderr)
         return 2
+    except BrokenPipeError:
+        return 1
     except (DraftError, OSError) as error:
         print(json.dumps({"code": getattr(error, "code", "io-error"), "message": str(error)}), file=sys.stderr)
         return 2
-    except BrokenPipeError:
-        return 1
     return 0
 
 
