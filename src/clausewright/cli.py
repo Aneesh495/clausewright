@@ -1,6 +1,7 @@
 """Command-line entry point shared with the local workbench."""
 import argparse
 from importlib.resources import files
+from getpass import getpass
 import json
 from pathlib import Path
 import sys
@@ -35,12 +36,47 @@ def main(argv=None):
     diff = commands.add_parser("redline", help="Compare two cases by stable clause ID")
     diff.add_argument("before")
     diff.add_argument("after")
+    start = commands.add_parser("serve", help="Start the local editing workspace")
+    start.add_argument("--port", type=int, default=8765)
+    start.add_argument("--vault", type=Path)
+    export = commands.add_parser("export", help="Render and stage DOCX, PDF and JSON")
+    export.add_argument("case")
+    export.add_argument("directory", type=Path)
+    intake = commands.add_parser("intake", help="Propose facts from a short description")
+    intake.add_argument("description")
+    vault = commands.add_parser("vault", help="Operate an encrypted local vault")
+    vault.add_argument("path", type=Path)
+    history = vault.add_subparsers(dest="operation", required=True)
+    history.add_parser("create")
+    history.add_parser("rotate")
+    save = history.add_parser("save")
+    save.add_argument("case")
+    save.add_argument("--expected")
+    save.add_argument("--amendment", type=Path)
+    save.add_argument("--receipts", type=Path)
+    read = history.add_parser("read")
+    read.add_argument("document_id")
+    read.add_argument("--revision")
+    delete = history.add_parser("delete")
+    delete.add_argument("document_id")
+    delete.add_argument("--expected", required=True)
     args = parser.parse_args(argv)
     try:
         if args.action == "example":
             emit(example().model_dump(mode="json"))
         elif args.action == "compile":
             emit(Compiler().compile(read_case(args.case), unavailable=frozenset(args.unavailable)).export())
+        elif args.action == "serve":
+            from .web import serve
+            serve(args.port, args.vault)
+        elif args.action == "export":
+            from .export import export_bundle
+            emit(export_bundle(Compiler().compile(read_case(args.case)).export(), args.directory))
+        elif args.action == "intake":
+            from .intake import propose
+            emit(propose(args.description))
+        elif args.action == "vault":
+            operate_vault(args)
         elif args.action == "redline":
             compiler = Compiler()
             emit(redline(compiler.compile(read_case(args.before)), compiler.compile(read_case(args.after))))
@@ -54,6 +90,39 @@ def main(argv=None):
     except BrokenPipeError:
         return 1
     return 0
+
+
+
+def operate_vault(args):
+    from pydantic import TypeAdapter
+    from .revision import Amendment, Receipt
+    from .vault import Vault
+
+    vault = Vault(args.path)
+    secret = getpass("Vault passphrase: ")
+    if args.operation == "create":
+        vault.create(secret)
+        emit({"status": "created"})
+    elif args.operation == "rotate":
+        vault.rotate(secret, getpass("Replacement passphrase: "))
+        emit({"status": "rotated"})
+    elif args.operation == "read":
+        emit(vault.read(secret, args.document_id, args.revision).model_dump(mode="json"))
+    elif args.operation == "delete":
+        vault.delete(secret, args.document_id, args.expected)
+        emit({"status": "deleted"})
+    else:
+        amendment = Amendment.model_validate_json(read_bounded(args.amendment)) if args.amendment else None
+        receipts = TypeAdapter(tuple[Receipt, ...]).validate_json(read_bounded(args.receipts)) if args.receipts else ()
+        emit(vault.save(secret, read_case(args.case), args.expected, amendment, receipts).model_dump(mode="json"))
+
+
+def read_bounded(path):
+    with path.open("rb") as handle:
+        data = handle.read(MAX_INPUT + 1)
+    if len(data) > MAX_INPUT:
+        raise DraftError("input-limit", "Input exceeds 256 KiB")
+    return data
 
 
 if __name__ == "__main__":
