@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "document_id": "oak-street",
+  "template": "roommate",
+  "jurisdiction": "CA",
+  "effective": "2026-12-01",
+  "context": "co-occupants",
+  "parties": [
+    {"id": "alex", "name": "Alex Rivera", "role": "occupant"},
+    {"id": "jordan", "name": "Jordan Lee", "role": "occupant"},
+    {"id": "sam", "name": "Sam Brooks", "role": "occupant"}
+  ],
+  "housing": {
+    "address": "18 Example Street, Unit 2",
+    "city": "Oakland",
+    "address_state": "CA",
+    "lease_checked": true,
+    "periods": [
+      {"party": "alex", "start": "2026-12-01", "end": "2027-01-01"},
+      {"party": "jordan", "start": "2026-12-01", "end": "2027-01-01"},
+      {"party": "sam", "start": "2026-12-01", "end": "2027-01-01"}
+    ],
+    "utility_start": "2026-12-01",
+    "utility_end": "2027-01-01",
+    "utility_cents": 9300,
+    "payer": "alex",
+    "payment_days": 7,
+    "allocation": "equal-days",
+    "deposit_cents": 120000,
+    "deposit_holder": "jordan",
+    "deposit_due": "2026-12-05",
+    "repair_contact": "Jordan Lee",
+    "notice_channel": "the occupants' shared email thread"
+  }
+}

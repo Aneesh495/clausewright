@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "references": [
+    {
+      "id": "us-esign",
+      "jurisdiction": "US",
+      "citation": "15 U.S.C. §§ 7001, 7003",
+      "url": "https://uscode.house.gov/us/usc/t15/chapter96.html",
+      "scope": "Electronic records and exceptions. Receipt capture does not resolve applicable consent, exclusions or validity.",
+      "observed": "2026-12-18",
+      "revision": "sha256:9f4a318c4372ea4cefd7ff6e8b5a04b246a9d28e93203bdb1f304826888e56d9",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "us-dtsa",
+      "jurisdiction": "US",
+      "citation": "18 U.S.C. § 1833",
+      "url": "https://uscode.house.gov/us/usc/119-136/t18/s1833/",
+      "scope": "Protected trade-secret reporting and employee or contractor agreement issues. Read separately if the context changes.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ca-deposit",
+      "jurisdiction": "CA",
+      "citation": "Cal. Civ. Code § 1950.5",
+      "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1950.5",
+      "scope": "Residential rental security. Distinguish landlord-held security from a peer accounting arrangement.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ca-housing-guide",
+      "jurisdiction": "CA",
+      "citation": "California Attorney General tenant resources",
+      "url": "https://oag.ca.gov/tenants",
+      "scope": "Tenant guidance on deposits, repairs and tenancy issues. Check coverage and local rules.",
+      "observed": "2026-12-18",
+      "revision": "sha256:817be4a15ff05fe2b9c36fe0b3badbd90d5f8990c2945c48d3e8f1703c870334",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ca-forms",
+      "jurisdiction": "CA",
+      "citation": "Cal. Civ. Code § 1624",
+      "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1624.",
+      "scope": "Writing requirements for specified classes of agreements. Check whether the proposed scope or term qualifies.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ca-sales",
+      "jurisdiction": "CA",
+      "citation": "Cal. Com. Code § 2201",
+      "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=COM&sectionNum=2201.",
+      "scope": "Formal requirements for qualifying sales of goods. Item scope and exceptions require review.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ny-deposit",
+      "jurisdiction": "NY",
+      "citation": "N.Y. Gen. Oblig. Law § 7-108",
+      "url": "https://www.nysenate.gov/legislation/laws/GOB/7-108",
+      "scope": "Residential deposit rules for covered dwellings. Check exceptions and separate rent-regulated rules.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ny-housing-guide",
+      "jurisdiction": "NY",
+      "citation": "New York Attorney General residential tenants' rights guide",
+      "url": "https://ag.ny.gov/publications/residential-tenants-rights-guide",
+      "scope": "Tenancy and repair guidance. Check housing type and local coverage.",
+      "observed": "2026-12-18",
+      "revision": "sha256:a3b07ea078baf181222154b7d837fa1e246a02a81e5cb92f811ede62d51dbb37",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ny-forms",
+      "jurisdiction": "NY",
+      "citation": "N.Y. Gen. Oblig. Law § 5-701",
+      "url": "https://www.nysenate.gov/legislation/laws/GOB/5-701",
+      "scope": "Writing requirements for specified agreements. Check duration and subject matter.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "ny-sales",
+      "jurisdiction": "NY",
+      "citation": "N.Y. U.C.C. Law § 2-201",
+      "url": "https://www.nysenate.gov/legislation/laws/UCC/2-201",
+      "scope": "Formal requirements for qualifying sales of goods. Item scope and exceptions require review.",
+      "observed": "2026-12-18",
+      "revision": "official-page-observed:2026-12-18:raw-fetch-failed",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "tx-deposit",
+      "jurisdiction": "TX",
+      "citation": "Tex. Prop. Code §§ 92.102–92.109",
+      "url": "https://tcss.legis.texas.gov/resources/PR/htm/PR.92.htm#92.102",
+      "scope": "Residential landlord-tenant security. Distinguish landlord refund from peer bookkeeping.",
+      "observed": "2026-12-18",
+      "revision": "sha256:e4269dac3944639774c143e0d47b65b5bc12f5f3cb02a134f9abe67e05732df7",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "tx-housing-guide",
+      "jurisdiction": "TX",
+      "citation": "Texas Attorney General renters' rights",
+      "url": "https://www.texasattorneygeneral.gov/consumer-protection/home-real-estate-and-travel/renters-rights",
+      "scope": "Tenant guidance on repairs and security deposits.",
+      "observed": "2026-12-18",
+      "revision": "sha256:c596a9d1c39a8b771cde64f8492be9089ae9305a081aa6790aa9d81f318fd0f9",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "tx-forms",
+      "jurisdiction": "TX",
+      "citation": "Tex. Bus. & Com. Code § 26.01",
+      "url": "https://tcss.legis.texas.gov/resources/BC/htm/BC.26.htm#26.01",
+      "scope": "Writing requirements for covered promises or agreements. Check transaction scope.",
+      "observed": "2026-12-18",
+      "revision": "sha256:e2c23d1a446796b7083157d2940094e660e14ca660670665ff5a801a8bd1a708",
+      "effective": null,
+      "status": "observed"
+    },
+    {
+      "id": "tx-sales",
+      "jurisdiction": "TX",
+      "citation": "Tex. Bus. & Com. Code § 2.201",
+      "url": "https://tcss.legis.texas.gov/resources/BC/htm/BC.2.htm#2.201",
+      "scope": "Formal requirements for qualifying sales of goods. Item scope and exceptions require review.",
+      "observed": "2026-12-18",
+      "revision": "sha256:ac1af62f071313868f049880049aeccf9a6989ea47e90febf3ed3972563c7e20",
+      "effective": null,
+      "status": "observed"
+    }
+  ]
+}
