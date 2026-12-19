@@ -290,3 +290,17 @@ class EvidenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServePortTests(unittest.TestCase):
+    def test_serve_rejects_port_outside_range(self):
+        import subprocess
+        import sys
+
+        for port in ("-1", "65536", "70000"):
+            with self.subTest(port=port):
+                result = subprocess.run([str(Path(sys.executable).with_name("clausewright")), "serve", "--port", port],
+                                        capture_output=True, text=True, timeout=10, check=False)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(json.loads(result.stderr)["code"], "invalid-port")
