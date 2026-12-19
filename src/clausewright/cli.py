@@ -84,6 +84,8 @@ def main(argv=None):
             emit(Compiler().compile(read_case(args.case), unavailable=frozenset(args.unavailable)).export())
         elif args.action == "serve":
             from .web import serve
+            if not 0 <= args.port <= 65535:
+                raise DraftError("invalid-port", "Use a port between 0 and 65535.")
             serve(args.port, args.vault)
         elif args.action == "export":
             from .export import export_bundle
