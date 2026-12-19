@@ -116,6 +116,9 @@ def main(argv=None):
         return 2
     except BrokenPipeError:
         return 1
+    except EOFError:
+        print(json.dumps({"code": "passphrase-input", "message": "Passphrase input ended before a passphrase was read"}), file=sys.stderr)
+        return 2
     except (DraftError, OSError) as error:
         print(json.dumps({"code": getattr(error, "code", "io-error"), "message": str(error)}), file=sys.stderr)
         return 2
