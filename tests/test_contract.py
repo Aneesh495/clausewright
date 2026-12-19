@@ -304,3 +304,17 @@ class ServePortTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertEqual(json.loads(result.stderr)["code"], "invalid-port")
+
+class VaultPassphraseTests(unittest.TestCase):
+    def test_vault_reports_closed_passphrase_input(self):
+        import subprocess
+        import sys
+
+        with TemporaryDirectory() as folder:
+            vault = Path(folder) / "vault.sqlite"
+            result = subprocess.run([str(Path(sys.executable).with_name("clausewright")), "vault", str(vault), "create"],
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10, check=False)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn('"passphrase-input"', result.stderr)
+            self.assertFalse(vault.exists())
