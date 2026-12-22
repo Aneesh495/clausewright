@@ -7,6 +7,10 @@ import re
 from .model import DraftError
 
 
+# Do not infer an amount from a prefix of an ambiguous numeric token.
+MONEY_TOKEN = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?(?!\w|,\d|\.\d)"
+
+
 @dataclass(frozen=True)
 class Proposal:
     field: str
@@ -31,9 +35,9 @@ def propose(text: str) -> list[dict]:
         ("jurisdiction", r"\b(?:California|New York|Texas)\b", 0.84,
          lambda span: {"california": "CA", "new york": "NY", "texas": "TX"}[span.lower()]),
         ("effective", r"\b\d{4}-\d\d-\d\d\b", 0.6, lambda span: date.fromisoformat(span).isoformat()),
-        ("housing.deposit_cents", r"\bdeposit[ \t]+(?:of[ \t]+)?\$[\d,]+(?:\.\d\d)?(?![\d,]|\.\d)", 0.77,
+        ("housing.deposit_cents", r"\bdeposit[ \t]+(?:of[ \t]+)?\$" + MONEY_TOKEN, 0.77,
          lambda span: parse_cents(span.split("$")[1])),
-        ("housing.utility_cents", r"\butilit(?:ies|y bill)[ \t]+(?:of[ \t]+)?\$[\d,]+(?:\.\d\d)?(?![\d,]|\.\d)",
+        ("housing.utility_cents", r"\butilit(?:ies|y bill)[ \t]+(?:of[ \t]+)?\$" + MONEY_TOKEN,
          0.77, lambda span: parse_cents(span.split("$")[1])),
     )
     output = []
