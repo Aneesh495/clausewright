@@ -41,6 +41,16 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(propose("deposit $12.7"), [])
         self.assertEqual(propose("deposit $8,2.50"), [])
 
+    def test_intake_rejects_partial_money_tokens_but_accepts_punctuation(self):
+        for text in ("deposit $500k", "deposit $1e3", "deposit $20_000",
+                     "utilities $8,2.50", "utilities $12.7", "deposit $1,000,12"):
+            with self.subTest(text=text):
+                self.assertEqual(propose(text), [])
+        text = "deposit $1,200, utilities $93.00."
+        items = propose(text)
+        self.assertEqual([(item["value"], item["quote"]) for item in items],
+                         [(120000, "deposit $1,200"), (9300, "utilities $93.00")])
+
     def test_confirmed_origin_survives_roundtrip_and_stale_quotes_are_omitted(self):
         text = "📎 utilities $93.00 for these roommates."
         proposal = next(item for item in propose(text) if item["field"] == "housing.utility_cents")
