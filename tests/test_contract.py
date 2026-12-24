@@ -51,6 +51,14 @@ class ContractTests(unittest.TestCase):
         self.assertEqual([(item["value"], item["quote"]) for item in items],
                          [(120000, "deposit $1,200"), (9300, "utilities $93.00")])
 
+    def test_intake_does_not_reduce_money_ranges_to_single_amount(self):
+        for text in ("deposit $100-$200", "deposit $100 \u2013 200",
+                     "utilities $50 to $70", "utilities $50.00 \u2014 $70.00"):
+            with self.subTest(text=text):
+                self.assertEqual(propose(text), [])
+        self.assertEqual(propose("deposit $100 - utilities $50")[0]["value"], 10000)
+        self.assertEqual(propose("deposit $100 to be paid tomorrow")[0]["value"], 10000)
+
     def test_confirmed_origin_survives_roundtrip_and_stale_quotes_are_omitted(self):
         text = "📎 utilities $93.00 for these roommates."
         proposal = next(item for item in propose(text) if item["field"] == "housing.utility_cents")
