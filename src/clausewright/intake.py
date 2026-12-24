@@ -8,7 +8,7 @@ from .model import DraftError
 
 
 # Do not infer an amount from a prefix of an ambiguous numeric token.
-MONEY_TOKEN = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?(?!\w|,\d|\.\d)"
+MONEY_TOKEN = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?(?!\w|,\d|\.\d|[ \t]*(?:[-\u2013\u2014]|\bto\b)[ \t]*\$?[ \t]*\d)"
 
 
 @dataclass(frozen=True)
