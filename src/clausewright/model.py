@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date
 from hashlib import sha256
 import json
+import math
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -184,11 +185,18 @@ def unique_keys(items: list[tuple[str, object]]) -> dict:
     return result
 
 
+def finite_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("Nonfinite number")
+    return value
+
+
 def load_json(raw: bytes) -> object:
     if len(raw) > MAX_INPUT:
         raise DraftError("input-limit", "Input exceeds 256 KiB")
     try:
-        return json.loads(raw, object_pairs_hook=unique_keys,
+        return json.loads(raw, object_pairs_hook=unique_keys, parse_float=finite_float,
                           parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite number")))
     except (ValueError, RecursionError) as error:
         raise DraftError("invalid-json", "Input is not valid bounded JSON") from error
